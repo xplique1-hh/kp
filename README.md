@@ -73,26 +73,7 @@ $$
 
 ### Блок-схема алгоритма контроля
 
-```mermaid
-flowchart TD
-    START(["Начало"]) --> SET[/"Ввод Q0, порога предупреждения, Smax"/]
-    SET --> OPEN["Открыть файл control.txt"]
-    OPEN --> READ[/"Чтение X из файла"/]
-    READ --> DATA{"Данные есть?"}
-    DATA -- "Нет" --> END(["Конец"])
-    DATA -- "Да" --> CONV[["input_x, convert_x_to_q(X)<br/>(проверка X и расчёт Q)"]]
-    CONV --> RANGE{"X в диапазоне?"}
-    RANGE -- "Нет" --> BAD[/"Вывод: ОШИБКА ВВОДА"/]
-    BAD --> READ
-    RANGE -- "Да" --> CHECK[["check_state(Q, Q0, порог, Smax)<br/>(определение состояния)"]]
-    CHECK --> OUT[/"Вывод: X, Q, отклонение,<br/>состояние (НОРМА/ПРЕДУПРЕЖДЕНИЕ/ТРЕВОГА)"/]
-    OUT --> READ
-
-    classDef green fill:#b7d3b0,stroke:#5c7f56,color:#000
-    class START,SET,OPEN,READ,DATA,CONV,RANGE,BAD,CHECK,OUT,END green
-```
-
-Ввод настроек соответствует пункту меню «изменить настройки» (по умолчанию Q0 = 500, порог предупреждения 700, Smax = 1000). Обработка файла запускается пунктом меню «обработать файл», выход из программы — пунктом «выход».
+<img width="896" height="1326" alt="image" src="https://github.com/user-attachments/assets/d205df73-cfd7-47db-a478-bd8db4a9f4fb" />
 
 **Пример выполнения контроля (Q₀ = 500, предупреждение 700, Smax = 1000):**
 
