@@ -1,17 +1,8 @@
-﻿#include <stdio.h>
+﻿#define _CRT_SECURE_NO_WARNINGS
+#include <stdio.h>
+#include <string.h>
 #include <math.h>
 #include "functions.h"
-
-void print_header(void)
-{
-    printf("Состояние программы: ИНИЦИАЛИЗАЦИЯ\n");
-    printf("============================================================\n");
-    printf("  Контроль состояния системы освещения (Вариант 27А)\n");
-    printf("  Датчик: освещённость, лк\n");
-    printf("============================================================\n\n");
-    printf("Программа читает показания датчика из файла %s,\n", CONTROL_FILE);
-    printf("вычисляет Q и контролирует его отклонение от Q0.\n\n");
-}
 
 void print_menu(double q0, double warn, double smax)
 {
@@ -23,24 +14,7 @@ void print_menu(double q0, double warn, double smax)
     printf("0 - выход\n");
 }
 
-int read_choice(void)
-{
-    int choice = 0;
-
-    printf("Ваш выбор: ");
-    scanf_s("%d", &choice);
-    return choice;
-}
-
-double read_value(void)
-{
-    double value = 0.0;
-
-    scanf_s("%lf", &value);
-    return value;
-}
-
-int input_x(double x)
+int validate_x(double x)
 {
     if (!(x >= X_MIN && x <= X_MAX))
     {
@@ -77,37 +51,99 @@ int check_state(double q, double q0, double warn, double smax)
     return STATE_NORM;
 }
 
+void print_state_name(int state)
+{
+    if (state == STATE_NORM)
+    {
+        printf("НОРМА");
+    }
+    else if (state == STATE_WARNING)
+    {
+        printf("ПРЕДУПРЕЖДЕНИЕ");
+    }
+    else
+    {
+        printf("ТРЕВОГА");
+    }
+}
+
 void print_state(double x, double q, double q0, int state, int previous)
 {
-    const char *names[] = { "НОРМА", "ПРЕДУПРЕЖДЕНИЕ", "ТРЕВОГА" };
-    const char *reasons[] = {
-        "отклонение не выше порога предупреждения",
-        "отклонение выше порога предупреждения, но не выше Smax",
-        "отклонение выше Smax"
-    };
+    printf("X = %.2f   Q = %.2f   отклонение = %.2f   Состояние: ",
+           x, q, fabs(q - q0));
+    print_state_name(state);
+    printf("\n");
 
-    printf("X = %.2f   Q = %.2f   отклонение = %.2f   Состояние: %s\n",
-           x, q, fabs(q - q0), names[state]);
     if (state != previous)
     {
-        printf("   Переход %s -> %s: %s\n", names[previous], names[state], reasons[state]);
+        printf("   Переход ");
+        print_state_name(previous);
+        printf(" -> ");
+        print_state_name(state);
+        printf(": ");
+        if (state == STATE_ALARM)
+        {
+            printf("отклонение выше Smax\n");
+        }
+        else if (state == STATE_WARNING)
+        {
+            printf("отклонение выше порога предупреждения, но не выше Smax\n");
+        }
+        else
+        {
+            printf("отклонение не выше порога предупреждения\n");
+        }
     }
+}
+
+Record read_record(FILE *file)
+{
+    Record record = { 0.0, REC_OK };
+    char line[LINE_SIZE];
+    int length = 0;
+    int count;
+    int c;
+
+    if (fgets(line, LINE_SIZE, file) == NULL)
+    {
+        record.status = REC_END;
+        return record;
+    }
+    if (strchr(line, '\n') == NULL && !feof(file))
+    {
+        do
+        {
+            c = fgetc(file);
+        } while (c != '\n' && c != EOF);
+        record.status = REC_BAD;
+        return record;
+    }
+
+    count = sscanf(line, "%lf %n", &record.x, &length);
+    if (count == EOF)
+    {
+        record.status = REC_EMPTY;
+    }
+    else if (count != 1 || line[length] != '\0')
+    {
+        record.status = REC_BAD;
+    }
+    return record;
 }
 
 int process_file(double q0, double warn, double smax)
 {
-    FILE *fp = NULL;
-    char line[LINE_SIZE];
-    double x, q;
+    FILE *fp;
+    Record record;
+    double q;
     int state;
     int previous = STATE_NORM;
-    int length = 0;
     int line_number = 0;
     int n = 0;
     int errors = 0;
-    int count;
 
-    if (fopen_s(&fp, CONTROL_FILE, "r") != 0)
+    fp = fopen(CONTROL_FILE, "r");
+    if (fp == NULL)
     {
         printf("Ошибка: не удалось открыть файл %s\n", CONTROL_FILE);
         printf("Состояние программы: завершена (ошибка открытия файла)\n");
@@ -118,28 +154,24 @@ int process_file(double q0, double warn, double smax)
     printf("Q0 = %.2f, порог предупреждения = %.2f, Smax = %.2f\n", q0, warn, smax);
     printf("------------------------------------------------------------\n");
 
-    while (fgets(line, LINE_SIZE, fp) != NULL)
+    record = read_record(fp);
+    while (record.status != REC_END)
     {
         line_number++;
-        length = 0;
-        count = sscanf_s(line, "%lf %n", &x, &length);
-
-        if (count == EOF)
-        {
-            continue;
-        }
-        if (count != 1 || line[length] != '\0' || input_x(x) != RC_OK)
+        if (record.status == REC_BAD || (record.status == REC_OK && validate_x(record.x) != RC_OK))
         {
             errors++;
             printf("Строка %d: некорректная запись   Состояние: ОШИБКА ВВОДА\n", line_number);
-            continue;
         }
-
-        q = convert_x_to_q(x);
-        state = check_state(q, q0, warn, smax);
-        print_state(x, q, q0, state, previous);
-        previous = state;
-        n++;
+        else if (record.status == REC_OK)
+        {
+            q = convert_x_to_q(record.x);
+            state = check_state(q, q0, warn, smax);
+            print_state(record.x, q, q0, state, previous);
+            previous = state;
+            n++;
+        }
+        record = read_record(fp);
     }
 
     if (ferror(fp))

@@ -1,4 +1,5 @@
-﻿#include <stdio.h>
+﻿#define _CRT_SECURE_NO_WARNINGS
+#include <stdio.h>
 #include <locale.h>
 #include "functions.h"
 
@@ -12,12 +13,17 @@ int main(void)
 
     setlocale(LC_CTYPE, "RUS");
 
-    print_header();
+    printf("Состояние программы: ИНИЦИАЛИЗАЦИЯ\n");
+    printf("Контроль состояния системы освещения (Вариант 27А).\n");
+    printf("Программа читает показания датчика освещённости из файла %s,\n", CONTROL_FILE);
+    printf("вычисляет Q и контролирует его отклонение от Q0.\n");
 
     while (running)
     {
         print_menu(q0, warn, smax);
-        choice = read_choice();
+        printf("Ваш выбор: ");
+        choice = 0;
+        scanf("%d", &choice);
 
         switch (choice)
         {
@@ -26,11 +32,11 @@ int main(void)
             break;
         case 2:
             printf("Введите целевое значение Q0: ");
-            q0 = read_value();
+            scanf("%lf", &q0);
             printf("Введите порог предупреждения: ");
-            warn = read_value();
+            scanf("%lf", &warn);
             printf("Введите порог тревоги Smax: ");
-            smax = read_value();
+            scanf("%lf", &smax);
             break;
         case 0:
             running = 0;
