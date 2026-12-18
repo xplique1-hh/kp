@@ -96,7 +96,8 @@ $$
 
 ### Скриншот работы программы
 
-![Скриншот работы программы](screenshot_run.png)
+<img width="782" height="515" alt="image" src="https://github.com/user-attachments/assets/a8cf6648-0bfb-459f-9e69-cc11b88e3cea" />
+
 
 **Пример выполнения контроля (Q₀ = 500, предупреждение 700, Smax = 1000):**
 
