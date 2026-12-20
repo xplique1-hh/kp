@@ -1,7 +1,5 @@
-﻿#define _CRT_SECURE_NO_WARNINGS
-#include <stdio.h>
+﻿#include "functions.h"
 #include <locale.h>
-#include "functions.h"
 
 /*
  * Назначение: Точка входа: выводит заголовок и запускает меню.
